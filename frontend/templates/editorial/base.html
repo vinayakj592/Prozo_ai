@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}Prozo Ops{% endblock %}</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,450;0,9..144,550;0,9..144,650;1,9..144,450;1,9..144,550&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+            display: ['Fraunces', 'Georgia', 'serif'],
+          },
+          colors: {
+            ink: '#251c31',
+            plum: { 100: '#f1eafc', 600: '#6d28d9', 700: '#5b21b6', 800: '#4c1d95', 900: '#3b0764' },
+            cream: '#faf8f4',
+            line: '#eae3d9',
+          },
+          boxShadow: {
+            card: '0 1px 2px rgba(37,28,49,.04), 0 10px 28px -14px rgba(37,28,49,.14)',
+            lift: '0 2px 4px rgba(37,28,49,.05), 0 18px 44px -18px rgba(76,29,149,.28)',
+            hero: '0 24px 70px -28px rgba(59,7,100,.55)',
+          },
+        }
+      }
+    }
+  </script>
+  <style>
+    ::selection { background: #5b21b6; color: #fff; }
+    .num { font-variant-numeric: tabular-nums; }
+    .kicker { font-size: 11px; letter-spacing: .18em; text-transform: uppercase; font-weight: 600; }
+    .hairline { border-top: 1px solid #eae3d9; }
+    .rise { opacity: 0; animation: rise .55s cubic-bezier(.2,.7,.2,1) forwards; }
+    @keyframes rise { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+    a, button, input, select { outline: none; }
+    a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible {
+      box-shadow: 0 0 0 2px #faf8f4, 0 0 0 4px #6d28d9; border-radius: 8px; }
+    select option { background: #fff; color: #251c31; }
+    ::-webkit-scrollbar { width: 10px; height: 10px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: #e2dacd; border-radius: 8px; }
+    ::-webkit-scrollbar-thumb:hover { background: #c9bfae; }
+  </style>
+</head>
+<body class="min-h-screen bg-cream text-ink font-sans antialiased">
+
+  <nav class="border-b border-line bg-cream/95 backdrop-blur sticky top-0 z-40">
+    <div class="max-w-5xl mx-auto px-6 h-16 flex items-center justify-between">
+      <div class="flex items-center gap-10">
+        <a href="/" class="flex items-center gap-2.5 group">
+          <span class="w-6 h-6 rounded-md bg-plum-700 grid place-items-center transition group-hover:bg-plum-800">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"/></svg>
+          </span>
+          <span class="font-display text-[19px] font-[550] tracking-tight">Prozo&nbsp;Ops</span>
+        </a>
+        <div class="hidden sm:flex items-center gap-1 text-[13.5px] font-medium" id="nav-links">
+          <a href="/case1/" data-path="/case1/" class="px-3.5 py-2 rounded-full text-ink/55 hover:text-ink hover:bg-plum-700/5 transition">Parcel Scanner</a>
+          <a href="/case2/" data-path="/case2/" class="px-3.5 py-2 rounded-full text-ink/55 hover:text-ink hover:bg-plum-700/5 transition">ECR Compliance</a>
+          <a href="/case3/" data-path="/case3/" class="px-3.5 py-2 rounded-full text-ink/55 hover:text-ink hover:bg-plum-700/5 transition">P&amp;L Monitor</a>
+        </div>
+      </div>
+      <a href="?theme=console" class="text-[11px] tracking-wide text-ink/35 hover:text-ink border border-line hover:border-ink/25 rounded-full px-3 py-1.5 transition" title="Switch to the console dark theme">Editorial ⇄</a>
+    </div>
+  </nav>
+
+  <!-- mobile nav -->
+  <div class="sm:hidden flex border-b border-line bg-cream text-[13px] font-medium" id="nav-links-m">
+    <a href="/case1/" data-path="/case1/" class="flex-1 text-center py-2.5 text-ink/55">Parcels</a>
+    <a href="/case2/" data-path="/case2/" class="flex-1 text-center py-2.5 text-ink/55">ECR</a>
+    <a href="/case3/" data-path="/case3/" class="flex-1 text-center py-2.5 text-ink/55">P&amp;L</a>
+  </div>
+
+  <main class="max-w-5xl mx-auto px-6 py-10">
+    {% block content %}{% endblock %}
+  </main>
+
+  <footer class="max-w-5xl mx-auto px-6 py-10 mt-4 hairline flex items-center justify-between gap-4 flex-wrap">
+    <span class="text-xs text-ink/40">Jobs keep running if you close this tab — your most recent batch reloads when you return.</span>
+    <span class="font-display italic text-sm text-ink/30">Prozo Ops · EIR case study</span>
+  </footer>
+
+  <script src="/static/js/shared_editorial.js"></script>
+  <script>
+    // Results render async after reload; the browser would "restore" the old
+    // scroll offset into whatever happens to be at that height — start at top.
+    if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
+    document.querySelectorAll('#nav-links a, #nav-links-m a').forEach(a => {
+      if (location.pathname === a.dataset.path) {
+        a.classList.remove('text-ink/55');
+        a.classList.add('text-white', 'bg-plum-700', 'hover:bg-plum-800', 'hover:text-white');
+      }
+    });
+  </script>
+  {% block scripts %}{% endblock %}
+</body>
+</html>

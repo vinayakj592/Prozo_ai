@@ -1,0 +1,50 @@
+{% extends "base.html" %}
+{% block module %}Overview{% endblock %}
+{% block content %}
+
+<div class="mb-6">
+  <h1 class="mono text-lg font-bold tracking-[0.15em] text-[#e6edf3]">OPERATIONS MODULES</h1>
+  <p class="text-sm text-[#8b98a5] mt-1.5 max-w-2xl">Three utilities for warehouse and compliance operations.
+  Runs locally, no API keys required. Uncertain reads are flagged, never guessed.</p>
+</div>
+
+<div class="grid gap-3">
+
+  <a href="/case1/" class="panel hover:border-[#3fb950] group grid md:grid-cols-[110px_1fr_auto] items-center gap-4 px-5 py-4 transition-colors">
+    <div class="mono text-[11px] tracking-widest text-[#59636e]">MODULE 01</div>
+    <div>
+      <div class="mono text-sm tracking-wider text-[#e6edf3] mb-1">PARCEL SCAN</div>
+      <div class="text-sm text-[#8b98a5]">Batch parcel photos → AWB, weight, dimensions per image. Honest flags for empty frames, multiple parcels, blocked or cut-off labels. CSV export.</div>
+    </div>
+    <div class="mono text-[11px] tracking-widest text-[#3fb950] flex items-center gap-2"><span class="lamp lamp-green"></span>READY</div>
+  </a>
+
+  <a href="/case2/" class="panel hover:border-[#3fb950] group grid md:grid-cols-[110px_1fr_auto] items-center gap-4 px-5 py-4 transition-colors">
+    <div class="mono text-[11px] tracking-widest text-[#59636e]">MODULE 02</div>
+    <div>
+      <div class="mono text-sm tracking-wider text-[#e6edf3] mb-1">ECR VERIFY</div>
+      <div class="text-sm text-[#8b98a5]">Wagesheet vs PF &amp; ESIC ECR PDFs. Per-employee verdicts — matched, name mismatch, amount mismatch, missing — with fuzzy name tolerance. Excel report.</div>
+    </div>
+    <div class="mono text-[11px] tracking-widest text-[#3fb950] flex items-center gap-2"><span class="lamp lamp-green"></span>READY</div>
+  </a>
+
+  <a href="/case3/" class="panel hover:border-[#3fb950] group grid md:grid-cols-[110px_1fr_auto] items-center gap-4 px-5 py-4 transition-colors">
+    <div class="mono text-[11px] tracking-widest text-[#59636e]">MODULE 03</div>
+    <div>
+      <div class="mono text-sm tracking-wider text-[#e6edf3] mb-1">P&amp;L MONITOR</div>
+      <div class="text-sm text-[#8b98a5]">Daily FC cost &amp; revenue → CM1/CM2, anomaly log with plain-language insights, colour-coded day matrix, digest to Slack or email.</div>
+    </div>
+    <div class="mono text-[11px] tracking-widest text-[#3fb950] flex items-center gap-2"><span class="lamp lamp-green"></span>READY</div>
+  </a>
+
+</div>
+
+<div class="mt-6 panel px-5 py-4">
+  <div class="mono text-[11px] tracking-widest text-[#8b98a5] mb-3">&#9656; RUNTIME NOTES</div>
+  <div class="grid md:grid-cols-3 gap-4 text-[13px] text-[#8b98a5] leading-relaxed">
+    <div><span class="text-[#e6edf3] font-medium">Background batches.</span> Large uploads never freeze the screen — leave and come back, the job keeps running.</div>
+    <div><span class="text-[#e6edf3] font-medium">Bad input handled.</span> Corrupt files, wrong formats and empty uploads return a clear message, not a crash.</div>
+    <div><span class="text-[#e6edf3] font-medium">Every output downloadable.</span> CSV for scans, colour-coded Excel for verification and P&amp;L.</div>
+  </div>
+</div>
+{% endblock %}

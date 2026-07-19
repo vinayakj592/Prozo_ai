@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}Prozo Ops Console{% endblock %}</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+            mono: ['"JetBrains Mono"', 'ui-monospace', 'monospace'],
+          },
+        }
+      }
+    }
+  </script>
+  <style>
+    .mono { font-family: 'JetBrains Mono', ui-monospace, monospace; }
+    .panel { background: #0f141a; border: 1px solid #232a33; }
+    .panel-head { border-bottom: 1px solid #232a33; }
+    .lamp { display: inline-block; width: 7px; height: 7px; border-radius: 9999px; vertical-align: 1px; }
+    .lamp-green { background: #3fb950; box-shadow: 0 0 6px #3fb95088; }
+    .lamp-amber { background: #d29922; box-shadow: 0 0 6px #d2992288; }
+    .lamp-red   { background: #f85149; box-shadow: 0 0 6px #f8514988; }
+    .lamp-blue  { background: #58a6ff; box-shadow: 0 0 6px #58a6ff88; }
+    .lamp-grey  { background: #59636e; }
+    .btn-primary { display: inline-flex; align-items: center; gap: 6px; background: #238636; color: #fff;
+      font-family: 'JetBrains Mono', monospace; font-size: 11px; letter-spacing: .12em; font-weight: 500;
+      padding: 9px 16px; border: 1px solid #2ea043; }
+    .btn-primary:hover { background: #2ea043; }
+    .bar-stripes { background-image: repeating-linear-gradient(45deg, rgba(255,255,255,.18) 0 6px, transparent 6px 12px);
+      background-size: 200% 100%; animation: barSlide 1.2s linear infinite; }
+    @keyframes barSlide { from { background-position: 0 0; } to { background-position: 34px 0; } }
+    .nav-item { display: flex; align-items: center; gap: 10px; padding: 9px 16px; color: #8b98a5;
+      font-family: 'JetBrains Mono', monospace; font-size: 11px; letter-spacing: .1em; border-left: 2px solid transparent; }
+    .nav-item:hover { color: #e6edf3; background: #11161d; }
+    .nav-item.active { color: #e6edf3; background: #11161d; border-left-color: #3fb950; }
+    select, input[type=email] { color-scheme: dark; }
+    ::-webkit-scrollbar { width: 10px; height: 10px; }
+    ::-webkit-scrollbar-track { background: #0b0e11; }
+    ::-webkit-scrollbar-thumb { background: #232a33; }
+    ::-webkit-scrollbar-thumb:hover { background: #30363d; }
+  </style>
+</head>
+<body class="min-h-screen bg-[#0b0e11] text-[#c9d1d9] font-sans antialiased">
+
+<div class="min-h-screen md:grid md:grid-cols-[218px_1fr]">
+
+  <!-- sidebar -->
+  <aside class="hidden md:flex flex-col border-r border-[#232a33] bg-[#0d1117]">
+    <a href="/" class="block px-4 py-4 border-b border-[#232a33]">
+      <div class="mono text-sm font-bold tracking-[0.25em] text-[#e6edf3]">PROZO</div>
+      <div class="mono text-[10px] tracking-[0.2em] text-[#59636e] mt-0.5">OPS CONSOLE</div>
+    </a>
+    <nav class="py-3 flex-1" id="nav-links">
+      <a href="/case1/" data-path="/case1/" class="nav-item"><span class="text-[#59636e]">01</span> PARCEL SCAN</a>
+      <a href="/case2/" data-path="/case2/" class="nav-item"><span class="text-[#59636e]">02</span> ECR VERIFY</a>
+      <a href="/case3/" data-path="/case3/" class="nav-item"><span class="text-[#59636e]">03</span> P&amp;L MONITOR</a>
+    </nav>
+    <div class="px-4 py-3 border-t border-[#232a33] mono text-[10px] tracking-widest text-[#59636e]">
+      <span class="lamp lamp-green"></span> SYS ONLINE · LOCAL
+    </div>
+  </aside>
+
+  <div class="flex flex-col min-h-screen">
+    <!-- top strip -->
+    <header class="h-11 border-b border-[#232a33] bg-[#0d1117] flex items-center justify-between px-4 md:px-6">
+      <div class="flex items-center gap-4">
+        <a href="/" class="md:hidden mono text-xs font-bold tracking-[0.2em] text-[#e6edf3]">PROZO</a>
+        <span class="mono text-[11px] tracking-[0.18em] text-[#8b98a5] uppercase">{% block module %}OVERVIEW{% endblock %}</span>
+      </div>
+      <div class="flex items-center gap-4 mono text-[11px] text-[#59636e]">
+        <a href="?theme=editorial" class="hover:text-[#e6edf3] border border-[#30363d] px-2 py-1" title="Switch to the editorial light theme">THEME: CONSOLE &#8646;</a>
+        <span id="console-clock" class="text-[#8b98a5]"></span>
+      </div>
+    </header>
+
+    <!-- mobile nav -->
+    <div class="md:hidden flex border-b border-[#232a33] bg-[#0d1117]" id="nav-links-m">
+      <a href="/case1/" data-path="/case1/" class="nav-item flex-1 justify-center !border-l-0 border-b-2 border-transparent">01 PARCELS</a>
+      <a href="/case2/" data-path="/case2/" class="nav-item flex-1 justify-center !border-l-0 border-b-2 border-transparent">02 ECR</a>
+      <a href="/case3/" data-path="/case3/" class="nav-item flex-1 justify-center !border-l-0 border-b-2 border-transparent">03 P&amp;L</a>
+    </div>
+
+    <main class="flex-1 px-4 md:px-6 py-6 max-w-6xl w-full">
+      {% block content %}{% endblock %}
+    </main>
+
+    <footer class="px-4 md:px-6 py-4 border-t border-[#232a33] mono text-[10px] tracking-widest text-[#59636e]">
+      JOBS PERSIST ACROSS TAB CLOSES — LAST BATCH RELOADS ON RETURN
+    </footer>
+  </div>
+</div>
+
+<script src="/static/js/shared.js"></script>
+<script>
+  document.querySelectorAll('#nav-links a, #nav-links-m a').forEach(a => {
+    if (location.pathname === a.dataset.path) a.classList.add('active');
+  });
+  const clock = document.getElementById('console-clock');
+  const tickClock = () => clock.textContent = new Date().toTimeString().slice(0, 8);
+  tickClock(); setInterval(tickClock, 1000);
+</script>
+{% block scripts %}{% endblock %}
+</body>
+</html>

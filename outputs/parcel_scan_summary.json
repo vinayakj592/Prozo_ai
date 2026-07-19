@@ -1,0 +1,244 @@
+{
+  "rows": [
+    {
+      "awb": "19109110324413",
+      "weight": "14.4 kg",
+      "dimensions": "62.9x48.4x45.4 cm",
+      "confidence": 1.0,
+      "notes": "",
+      "source": "station_overlay",
+      "status": "EXTRACTED",
+      "engine": "ocr",
+      "image": "10_jpeg.rf.XFK2Hy0xpa8FkMppr5ZH.jpeg"
+    },
+    {
+      "awb": "19109110324435",
+      "weight": "7.14 kg",
+      "dimensions": "56.8x55.5x18 cm",
+      "confidence": 0.98,
+      "notes": "",
+      "source": "station_overlay",
+      "status": "EXTRACTED",
+      "engine": "ocr",
+      "image": "11_jpeg.rf.KIhhqDHt904Av0Ngm3N2.jpeg"
+    },
+    {
+      "awb": "19109110326454",
+      "weight": "7.56 kg",
+      "dimensions": "58.9x43.1x33.3 cm",
+      "confidence": 0.99,
+      "notes": "",
+      "source": "station_overlay",
+      "status": "EXTRACTED",
+      "engine": "ocr",
+      "image": "12_jpeg.rf.wM6DblJOpOxpPMlir0BR.jpeg"
+    },
+    {
+      "awb": "19109110324251",
+      "weight": "7.76 kg",
+      "dimensions": "57.9x42.8x33.3 cm",
+      "confidence": 0.96,
+      "notes": "",
+      "source": "station_overlay",
+      "status": "EXTRACTED",
+      "engine": "ocr",
+      "image": "14_jpeg.rf.gTr7uFaLeV7mTIz7r9W6.jpeg"
+    },
+    {
+      "awb": "19109110325312",
+      "weight": "11.88 kg",
+      "dimensions": "60.3x39.9x40.3 cm",
+      "confidence": 1.0,
+      "notes": "",
+      "source": "station_overlay",
+      "status": "EXTRACTED",
+      "engine": "ocr",
+      "image": "4_jpeg.rf.VfthwvlCymwlZDO2NmsW.jpeg"
+    },
+    {
+      "awb": "19108610903346",
+      "weight": "2.63 kg",
+      "dimensions": "23x31.5x14.3 cm",
+      "confidence": 1.0,
+      "notes": "",
+      "source": "station_overlay",
+      "status": "EXTRACTED",
+      "engine": "ocr",
+      "image": "6_jpeg.rf.Ktd9beFov4imUSeE8xJ5.jpeg"
+    },
+    {
+      "awb": "19109110323094",
+      "weight": "8.57 kg",
+      "dimensions": "41.5x65.9x25.5 cm",
+      "confidence": 0.99,
+      "notes": "",
+      "source": "station_overlay",
+      "status": "EXTRACTED",
+      "engine": "ocr",
+      "image": "7_jpeg.rf.0OlfcInn25OqfI2hMhuM.jpeg"
+    },
+    {
+      "awb": "19109110323433",
+      "weight": "7.02 kg",
+      "dimensions": "57x33.8x42.4 cm",
+      "confidence": 0.99,
+      "notes": "",
+      "source": "station_overlay",
+      "status": "EXTRACTED",
+      "engine": "ocr",
+      "image": "8_jpeg.rf.65JOpuz2caGy8yMRjD5z.jpeg"
+    },
+    {
+      "awb": "19108610906640",
+      "weight": "2.06 kg",
+      "dimensions": "35.4x34x15 cm",
+      "confidence": 0.99,
+      "notes": "",
+      "source": "station_overlay",
+      "status": "EXTRACTED",
+      "engine": "ocr",
+      "image": "9_jpeg.rf.ZUoKvSFJK3lrZ3kd5mzz.jpeg"
+    },
+    {
+      "awb": "19106721621035",
+      "weight": "14.06 kg",
+      "dimensions": "75.3x49.2x44.4 cm",
+      "confidence": 0.98,
+      "notes": "",
+      "source": "station_overlay",
+      "status": "EXTRACTED",
+      "engine": "ocr",
+      "image": "_83d4f5e7-a4ec-4326-8bb1-29d847843483.jpeg"
+    },
+    {
+      "status": "INVALID_IMAGE",
+      "awb": "",
+      "weight": "",
+      "dimensions": "",
+      "confidence": "",
+      "notes": "File is not a readable image",
+      "engine": "-",
+      "source": "-",
+      "image": "corrupt_not_an_image.jpg"
+    },
+    {
+      "awb": "",
+      "weight": "",
+      "dimensions": "",
+      "confidence": 0.0,
+      "notes": "No text detected in frame",
+      "source": "-",
+      "status": "NO_PARCEL",
+      "engine": "ocr",
+      "image": "frame_blurred.png"
+    },
+    {
+      "awb": "",
+      "weight": "",
+      "dimensions": "",
+      "confidence": 0.0,
+      "notes": "No text detected in frame",
+      "source": "-",
+      "status": "NO_PARCEL",
+      "engine": "ocr",
+      "image": "frame_empty.png"
+    },
+    {
+      "awb": "590189072",
+      "weight": "3.3 kg",
+      "dimensions": "40x30x20 cm",
+      "confidence": 0.98,
+      "notes": "AWB text touches the image border \u2014 parcel may be partially in frame and the number cut off; verify before use",
+      "source": "courier_label",
+      "status": "NEEDS_REVIEW",
+      "engine": "ocr",
+      "image": "frame_partial.png"
+    },
+    {
+      "awb": "",
+      "weight": "",
+      "dimensions": "",
+      "confidence": 0.98,
+      "notes": "Multiple distinct AWB candidates: 5901747928544, 3345329247563",
+      "source": "courier_label",
+      "status": "MULTIPLE_PARCELS",
+      "engine": "ocr",
+      "image": "frame_two_parcels.png"
+    },
+    {
+      "awb": "1490022768040",
+      "weight": "2.23 kg",
+      "dimensions": "47x11x22 cm",
+      "confidence": 0.98,
+      "notes": "",
+      "source": "courier_label",
+      "status": "EXTRACTED",
+      "engine": "ocr",
+      "image": "parcel_clean_01.png"
+    },
+    {
+      "awb": "7797740395980",
+      "weight": "6.9 kg",
+      "dimensions": "58x44x29 cm",
+      "confidence": 0.98,
+      "notes": "",
+      "source": "courier_label",
+      "status": "EXTRACTED",
+      "engine": "ocr",
+      "image": "parcel_clean_02.png"
+    },
+    {
+      "awb": "5901781151148",
+      "weight": "0.9 kg",
+      "dimensions": "50x16x6 cm",
+      "confidence": 0.98,
+      "notes": "",
+      "source": "courier_label",
+      "status": "EXTRACTED",
+      "engine": "ocr",
+      "image": "parcel_clean_03.png"
+    },
+    {
+      "awb": "3345672624980",
+      "weight": "4.14 kg",
+      "dimensions": "32x12x5 cm",
+      "confidence": 0.98,
+      "notes": "",
+      "source": "courier_label",
+      "status": "EXTRACTED",
+      "engine": "ocr",
+      "image": "parcel_clean_04.png"
+    },
+    {
+      "awb": "1490733442149",
+      "weight": "6.5 kg",
+      "dimensions": "26x29x17 cm",
+      "confidence": 0.98,
+      "notes": "",
+      "source": "courier_label",
+      "status": "EXTRACTED",
+      "engine": "ocr",
+      "image": "parcel_clean_05.png"
+    },
+    {
+      "awb": "5901379085492",
+      "weight": "3.83 kg",
+      "dimensions": "41x44x28 cm",
+      "confidence": 0.99,
+      "notes": "",
+      "source": "courier_label",
+      "status": "EXTRACTED",
+      "engine": "ocr",
+      "image": "parcel_clean_06.png"
+    }
+  ],
+  "counts": {
+    "EXTRACTED": 16,
+    "INVALID_IMAGE": 1,
+    "NO_PARCEL": 2,
+    "NEEDS_REVIEW": 1,
+    "MULTIPLE_PARCELS": 1
+  },
+  "csv": "parcel_scan_results.csv",
+  "total": 21
+}

@@ -1,0 +1,122 @@
+{% extends "base.html" %}
+{% block title %}ECR Verify — Prozo Ops Console{% endblock %}
+{% block module %}Module 02 · ECR Verify{% endblock %}
+{% block content %}
+
+<div class="mb-5">
+  <h1 class="mono text-lg font-bold tracking-[0.15em] text-[#e6edf3]">ECR VERIFY</h1>
+  <p class="text-sm text-[#8b98a5] mt-1.5">Wagesheet vs PF and ESIC filings — right person, right identifier, right amount.</p>
+</div>
+
+<form id="upload-form">
+  <div class="grid md:grid-cols-3 gap-3">
+    <div class="file-slot panel border-dashed !border-[#30363d] p-5 text-center cursor-pointer transition-colors">
+      <input type="file" name="wagesheet" accept=".xlsx,.xls" class="hidden" />
+      <div class="mono text-xs tracking-[0.15em] text-[#e6edf3]">WAGESHEET</div>
+      <div class="slot-name mono text-[10px] tracking-wider text-[#59636e] mt-1.5">.XLSX — DROP / CLICK</div>
+    </div>
+    <div class="file-slot panel border-dashed !border-[#30363d] p-5 text-center cursor-pointer transition-colors">
+      <input type="file" name="pf_ecr" accept=".pdf" class="hidden" />
+      <div class="mono text-xs tracking-[0.15em] text-[#e6edf3]">PF ECR</div>
+      <div class="slot-name mono text-[10px] tracking-wider text-[#59636e] mt-1.5">.PDF — DROP / CLICK</div>
+    </div>
+    <div class="file-slot panel border-dashed !border-[#30363d] p-5 text-center cursor-pointer transition-colors">
+      <input type="file" name="esic_ecr" accept=".pdf" class="hidden" />
+      <div class="mono text-xs tracking-[0.15em] text-[#e6edf3]">ESIC ECR</div>
+      <div class="slot-name mono text-[10px] tracking-wider text-[#59636e] mt-1.5">.PDF — DROP / CLICK</div>
+    </div>
+  </div>
+  <div class="mt-4">
+    <button type="submit" class="btn-primary">RUN VERIFICATION</button>
+  </div>
+</form>
+
+<div id="status" class="mt-6"></div>
+<div id="results" class="mt-6"></div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+const form = document.getElementById('upload-form');
+const statusEl = document.getElementById('status');
+const resultsEl = document.getElementById('results');
+
+document.querySelectorAll('.file-slot').forEach(slot => {
+  const input = slot.querySelector('input');
+  initDropZone(slot, input, files => {
+    if (!files.length) return;
+    slot.querySelector('.slot-name').innerHTML =
+      `<span class="text-[#3fb950]">${escapeHtml(files[0].name)}</span> · ${fmtBytes(files[0].size).toUpperCase()}`;
+    slot.classList.remove('border-dashed');
+    slot.classList.add('!border-[#3fb950]');
+  });
+});
+
+form.addEventListener('submit', async e => {
+  e.preventDefault();
+  resultsEl.innerHTML = '';
+  try {
+    const { job_id } = await apiPost('/api/case2/jobs', new FormData(form));
+    rememberJob('case2', job_id);
+    await track(job_id);
+  } catch (err) { showError(statusEl, err.message); }
+});
+
+async function track(jobId, resumed) {
+  try {
+    const state = await pollJob(jobId, s => statusEl.innerHTML = progressBar(s));
+    statusEl.innerHTML = resumed ? resumeNote() : '';
+    renderResults(jobId, state.result);
+  } catch (err) { showError(statusEl, err.message); }
+}
+
+function summaryCard(title, sub, counts) {
+  const order = ['MATCHED', 'NAME_MISMATCH', 'AMOUNT_MISMATCH', 'MISSING'];
+  return `<div class="panel p-5">
+    <div class="flex items-baseline justify-between mb-3">
+      <h3 class="mono text-xs tracking-[0.15em] text-[#e6edf3]">${title}</h3>
+      <span class="mono text-[10px] tracking-wider text-[#59636e]">${sub}</span>
+    </div>
+    <div class="grid grid-cols-4 gap-2 text-center">` +
+    order.map(k => `<div class="bg-[#11161d] border border-[#1c2128] py-2.5">
+        <div class="mono text-xl text-[#e6edf3]">${counts[k] || 0}</div>
+        <div class="mt-1.5">${chip(k)}</div></div>`).join('') +
+    `</div></div>`;
+}
+
+function verdictCell(v) {
+  return `${chip(v.status)}<div class="text-xs text-[#59636e] mt-1 max-w-[26rem]">${escapeHtml(v.reason)}</div>`;
+}
+
+function renderResults(jobId, r) {
+  const rows = r.rows.map(x => `<tr class="border-t border-[#1c2128] hover:bg-[#11161d] align-top">
+      <td class="px-4 py-3"><div class="text-sm font-medium text-[#e6edf3]">${escapeHtml(x.name)}</div>
+        <div class="text-xs text-[#59636e] mt-0.5">${escapeHtml(x.agency)} · ${escapeHtml(x.state)}</div></td>
+      <td class="px-4 py-3 mono text-[11px] text-[#8b98a5]">${escapeHtml(x.uan) || '—'}</td>
+      <td class="px-4 py-3">${verdictCell(x.pf)}</td>
+      <td class="px-4 py-3 mono text-[11px] text-[#8b98a5]">${escapeHtml(x.ip) || '—'}</td>
+      <td class="px-4 py-3">${verdictCell(x.esic)}</td>
+    </tr>`).join('');
+  resultsEl.innerHTML = `
+    ${sectionHeading(`VERIFICATION — ${r.summary.total} EMPLOYEES`, downloadButton(jobId, r.xlsx, 'Export XLSX'))}
+    <div class="grid md:grid-cols-2 gap-3 mb-4">
+      ${summaryCard('PROVIDENT FUND', 'UAN · PF @ 12%', r.summary.pf)}
+      ${summaryCard('ESIC', 'IP NO · ESIC @ 0.75%', r.summary.esic)}
+    </div>
+    <div class="panel overflow-hidden">
+      <div class="overflow-x-auto">
+      <table class="w-full text-sm">
+        <thead class="text-left bg-[#11161d]">
+          <tr class="mono text-[10px] tracking-[0.15em] text-[#59636e]">
+            <th class="px-4 py-2.5 font-medium">EMPLOYEE</th><th class="px-4 py-2.5 font-medium">UAN</th><th class="px-4 py-2.5 font-medium">PF VERDICT</th>
+            <th class="px-4 py-2.5 font-medium">IP NO</th><th class="px-4 py-2.5 font-medium">ESIC VERDICT</th></tr>
+        </thead><tbody>${rows}</tbody>
+      </table>
+      </div>
+    </div>`;
+}
+
+const previous = lastJob('case2');
+if (previous) track(previous, true);
+</script>
+{% endblock %}

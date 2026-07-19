@@ -1,0 +1,169 @@
+{% extends "base.html" %}
+{% block title %}P&L Monitor — Prozo Ops Console{% endblock %}
+{% block module %}Module 03 · P&L Monitor{% endblock %}
+{% block content %}
+
+<div class="mb-5">
+  <h1 class="mono text-lg font-bold tracking-[0.15em] text-[#e6edf3]">P&amp;L MONITOR</h1>
+  <p class="text-sm text-[#8b98a5] mt-1.5">Know the same day a centre's margin slips — and which cost line caused it.</p>
+</div>
+
+<form id="upload-form">
+  <div id="drop-zone" class="panel border-dashed !border-[#30363d] px-6 py-8 text-center cursor-pointer transition-colors">
+    <input type="file" name="data" id="data-file" accept=".csv,.xlsx,.xls" class="hidden" />
+    <div class="mono text-xs tracking-[0.2em] text-[#8b98a5] mb-2" id="drop-label">&#9662; DROP DAILY P&amp;L FILE / CLICK TO BROWSE</div>
+    <div class="mono text-[10px] tracking-wider text-[#59636e]">CSV / XLSX · DAY, FC (OPTIONAL), REVENUE, MANPOWER, PACKAGING, POWER &amp; FUEL, RENT, EQUIPMENT, OVERHEADS</div>
+  </div>
+  <div class="mt-4">
+    <button type="submit" class="btn-primary">RUN ANALYSIS</button>
+  </div>
+</form>
+
+<div id="status" class="mt-6"></div>
+<div id="results" class="mt-6"></div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+const form = document.getElementById('upload-form');
+const statusEl = document.getElementById('status');
+const resultsEl = document.getElementById('results');
+const CELL_BG = {
+  RED:    'background:#67231f;color:#ffb3ad;border:1px solid #f8514955',
+  YELLOW: 'background:#5c4a12;color:#f0d37a;border:1px solid #d2992255',
+  GREEN:  'background:#12421f;color:#7ee2a0;border:1px solid #3fb95055',
+  BLUE:   'background:#122c4b;color:#a3ccff;border:1px solid #58a6ff55',
+};
+const shortDate = s => /^\d{4}-\d{2}-\d{2}$/.test(s) ? s.slice(5) : s;  // "Day 12" stays as-is
+let currentJob = null;
+
+initDropZone(document.getElementById('drop-zone'), document.getElementById('data-file'), files => {
+  if (files.length) document.getElementById('drop-label').innerHTML =
+    `<span class="text-[#3fb950]">${escapeHtml(files[0].name)}</span> · ${fmtBytes(files[0].size).toUpperCase()}`;
+});
+
+form.addEventListener('submit', async e => {
+  e.preventDefault();
+  resultsEl.innerHTML = '';
+  try {
+    const { job_id } = await apiPost('/api/case3/jobs', new FormData(form));
+    rememberJob('case3', job_id);
+    await track(job_id);
+  } catch (err) { showError(statusEl, err.message); }
+});
+
+async function track(jobId, resumed) {
+  currentJob = jobId;
+  try {
+    const state = await pollJob(jobId, s => statusEl.innerHTML = progressBar(s));
+    statusEl.innerHTML = resumed ? resumeNote() : '';
+    renderResults(jobId, state.result);
+  } catch (err) { showError(statusEl, err.message); }
+}
+
+function renderResults(jobId, r) {
+  const header = `<tr class="mono text-[10px] tracking-[0.15em] text-[#59636e]"><th class="px-2 py-1.5 text-left font-medium">DATE</th>` +
+    r.fcs.map(fc => `<th class="px-2 py-1.5 font-medium">${escapeHtml(fc.replace('FC-', '').toUpperCase())}</th>`).join('') + '</tr>';
+  const matrix = r.dates.map(dt => `<tr>
+      <td class="px-2 py-0.5 mono text-[11px] text-[#59636e] whitespace-nowrap">${shortDate(dt)}</td>` +
+    r.fcs.map(fc => {
+      const cell = r.matrix[dt + '|' + fc];
+      return cell
+        ? `<td class="p-0.5"><div class="mono py-1 text-center text-[11px] font-medium" style="${CELL_BG[cell.color]}" title="${fc} · ${dt} · CM2 ${cell.cm2_pct}% · ${cell.color}">${cell.cm2_pct}</div></td>`
+        : '<td class="p-0.5"><div class="py-1 text-center mono text-[11px] text-[#30363d]">—</div></td>';
+    }).join('') + '</tr>').join('');
+
+  const anomalies = r.anomalies.map(a => `<tr class="border-t border-[#1c2128] hover:bg-[#11161d]">
+      <td class="px-4 py-2 mono text-[11px] text-[#59636e] whitespace-nowrap">${shortDate(a.date)}</td>
+      <td class="px-4 py-2 text-xs text-[#8b98a5]">${escapeHtml(a.fc)}</td>
+      <td class="px-4 py-2 text-xs font-medium text-[#e6edf3]">${escapeHtml(a.line_item)}</td>
+      <td class="px-4 py-2 text-right mono text-[11px] ${a.status === 'ABOVE MAX' ? 'text-[#f85149]' : 'text-[#58a6ff]'}">${a.pct}%</td>
+      <td class="px-4 py-2 mono text-[10px] text-[#59636e]">${escapeHtml(a.target)}</td>
+      <td class="px-4 py-2 mono text-[10px] tracking-wider ${a.status === 'ABOVE MAX' ? 'text-[#f85149]' : 'text-[#58a6ff]'}">${a.status}</td>
+    </tr>`).join('');
+
+  const insights = r.days.filter(d => d.insight).map(d => {
+    const bar = { RED: '#f85149', YELLOW: '#d29922', GREEN: '#3fb950', BLUE: '#58a6ff' }[d.color];
+    return `<li class="px-4 py-3 bg-[#11161d] border border-[#1c2128] text-[13px] text-[#c9d1d9] leading-relaxed" style="border-left:2px solid ${bar}">
+      <div class="mb-1.5">${chip(d.color)}</div>${escapeHtml(d.insight)}</li>`;
+  }).join('');
+
+  const dateOptions = r.dates.map(d => `<option ${d === r.dates[r.dates.length - 1] ? 'selected' : ''}>${d}</option>`).join('');
+
+  resultsEl.innerHTML = `
+    ${sectionHeading(`DASHBOARD — ${r.days.length} FC-DAYS`, downloadButton(jobId, r.xlsx, 'Export XLSX'))}
+
+    <div class="grid lg:grid-cols-5 gap-3 mb-4">
+      <div class="lg:col-span-2 panel p-5">
+        <div class="mono text-[11px] tracking-[0.15em] text-[#8b98a5] mb-3">CM2% BY DAY × FC</div>
+        <div class="overflow-x-auto"><table class="w-full border-separate" style="border-spacing:0">${header}${matrix}</table></div>
+        <div class="mono text-[10px] tracking-wider text-[#59636e] mt-3 leading-relaxed">GREEN 15–30 · YELLOW 12–14.9 / 30–32.9 · RED &lt;12 · BLUE ≥33 (CHECK FOR UNDERREPORTED COSTS)</div>
+      </div>
+
+      <div class="lg:col-span-3 panel p-5">
+        <div class="mono text-[11px] tracking-[0.15em] text-[#8b98a5] mb-3">DISPATCH DIGEST</div>
+        <div class="flex flex-wrap gap-2 items-center">
+          <select id="digest-date" class="mono text-[11px] bg-[#11161d] border border-[#30363d] text-[#c9d1d9] px-3 py-2">${dateOptions}</select>
+          <select id="digest-channel" class="mono text-[11px] bg-[#11161d] border border-[#30363d] text-[#c9d1d9] px-3 py-2">
+            <option value="email">EMAIL</option><option value="slack">SLACK</option>
+          </select>
+          <input id="digest-to" type="email" placeholder="manager@prozo.com"
+            class="mono text-[11px] bg-[#11161d] border border-[#30363d] text-[#c9d1d9] placeholder-[#30363d] px-3 py-2 grow" />
+          <button id="digest-send" class="btn-primary">SEND</button>
+        </div>
+        <div id="digest-note" class="mono text-[10px] tracking-wider text-[#59636e] mt-2.5"></div>
+        <div class="mono text-[10px] tracking-[0.15em] text-[#59636e] mt-4 mb-1.5">PREVIEW</div>
+        <div id="digest-preview" class="bg-white border border-[#30363d] p-3 overflow-x-auto"></div>
+      </div>
+    </div>
+
+    <div class="grid lg:grid-cols-2 gap-3">
+      <div class="panel overflow-hidden">
+        <div class="mono text-[11px] tracking-[0.15em] text-[#8b98a5] px-5 py-3.5 panel-head">FLAGGED ANOMALIES · ${r.anomalies.length}</div>
+        <div class="overflow-x-auto max-h-96 overflow-y-auto">
+        <table class="w-full text-sm">
+          <thead class="text-left bg-[#11161d] sticky top-0">
+            <tr class="mono text-[10px] tracking-[0.15em] text-[#59636e]">
+              <th class="px-4 py-2 font-medium">DATE</th><th class="px-4 py-2 font-medium">FC</th><th class="px-4 py-2 font-medium">LINE ITEM</th>
+              <th class="px-4 py-2 font-medium text-right">% REV</th><th class="px-4 py-2 font-medium">TARGET</th><th class="px-4 py-2 font-medium">STATUS</th></tr>
+          </thead><tbody>${anomalies || '<tr><td class="px-4 py-3 text-[#59636e] text-sm" colspan="6">No anomalies — clean run.</td></tr>'}</tbody>
+        </table></div>
+      </div>
+
+      <div class="panel overflow-hidden">
+        <div class="mono text-[11px] tracking-[0.15em] text-[#8b98a5] px-5 py-3.5 panel-head">INSIGHTS</div>
+        <ul class="max-h-96 overflow-y-auto p-3 space-y-2">${insights || '<li class="px-2 py-2 text-sm text-[#59636e]">All days within targets.</li>'}</ul>
+      </div>
+    </div>`;
+
+  loadDigestPreview();
+  document.getElementById('digest-date').addEventListener('change', loadDigestPreview);
+  document.getElementById('digest-send').addEventListener('click', sendDigest);
+}
+
+async function loadDigestPreview() {
+  const date = document.getElementById('digest-date').value;
+  const resp = await fetch(`/api/case3/jobs/${currentJob}/digest?date=${date}`);
+  const data = await resp.json();
+  document.getElementById('digest-preview').innerHTML = data.html || '';
+  const ch = data.channels || {};
+  document.getElementById('digest-note').textContent =
+    `CHANNELS — SLACK: ${ch.slack ? 'CONFIGURED' : 'NOT SET (SLACK_WEBHOOK_URL)'} · EMAIL: ${ch.email ? 'CONFIGURED' : 'NOT SET (SMTP_* ENV VARS)'}`;
+}
+
+async function sendDigest() {
+  const note = document.getElementById('digest-note');
+  try {
+    const data = await apiPost(`/api/case3/jobs/${currentJob}/send-digest`, {
+      channel: document.getElementById('digest-channel').value,
+      to: document.getElementById('digest-to').value,
+      date: document.getElementById('digest-date').value,
+    });
+    note.textContent = data.ok ? 'SENT — ' + data.detail.toUpperCase() : 'NOT SENT — ' + data.detail.toUpperCase();
+  } catch (err) { note.textContent = 'NOT SENT — ' + err.message.toUpperCase(); }
+}
+
+const previous = lastJob('case3');
+if (previous) track(previous, true);
+</script>
+{% endblock %}

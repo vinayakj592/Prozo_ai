@@ -1,0 +1,126 @@
+{% extends "editorial/base.html" %}
+{% block title %}ECR Compliance — Prozo Ops{% endblock %}
+{% block content %}
+
+<header class="rise mb-9">
+  <div class="kicker text-plum-700/70 mb-3">Tool № 02 · Statutory compliance</div>
+  <h1 class="font-display text-[2.3rem] leading-tight font-[550] tracking-tight">ECR Compliance</h1>
+  <p class="text-[15px] text-ink/55 mt-2.5 max-w-xl">The wagesheet against PF and ESIC filings — right person, right identifier,
+  right amount, for every employee.</p>
+</header>
+
+<form id="upload-form" class="rise" style="animation-delay:80ms">
+  <div class="grid md:grid-cols-3 gap-4">
+    <div class="file-slot rounded-2xl bg-white border-2 border-dashed border-[#ddd3c4] p-6 text-center cursor-pointer transition hover:border-plum-600/60 shadow-card">
+      <input type="file" name="wagesheet" accept=".xlsx,.xls" class="hidden" />
+      <div class="kicker !text-[10px] text-ink/30 mb-2">Step 1</div>
+      <div class="font-semibold text-[15px]">Wagesheet</div>
+      <div class="slot-name text-xs text-ink/40 mt-1.5">.xlsx — drop or click</div>
+    </div>
+    <div class="file-slot rounded-2xl bg-white border-2 border-dashed border-[#ddd3c4] p-6 text-center cursor-pointer transition hover:border-plum-600/60 shadow-card">
+      <input type="file" name="pf_ecr" accept=".pdf" class="hidden" />
+      <div class="kicker !text-[10px] text-ink/30 mb-2">Step 2</div>
+      <div class="font-semibold text-[15px]">PF ECR</div>
+      <div class="slot-name text-xs text-ink/40 mt-1.5">.pdf — drop or click</div>
+    </div>
+    <div class="file-slot rounded-2xl bg-white border-2 border-dashed border-[#ddd3c4] p-6 text-center cursor-pointer transition hover:border-plum-600/60 shadow-card">
+      <input type="file" name="esic_ecr" accept=".pdf" class="hidden" />
+      <div class="kicker !text-[10px] text-ink/30 mb-2">Step 3</div>
+      <div class="font-semibold text-[15px]">ESIC ECR</div>
+      <div class="slot-name text-xs text-ink/40 mt-1.5">.pdf — drop or click</div>
+    </div>
+  </div>
+  <div class="mt-5">
+    <button type="submit" class="rounded-xl bg-plum-700 hover:bg-plum-800 active:scale-[.98] text-white px-6 py-3 text-sm font-semibold shadow-lift transition">Verify filings</button>
+  </div>
+</form>
+
+<div id="status" class="mt-8"></div>
+<div id="results" class="mt-8"></div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+const form = document.getElementById('upload-form');
+const statusEl = document.getElementById('status');
+const resultsEl = document.getElementById('results');
+
+document.querySelectorAll('.file-slot').forEach(slot => {
+  const input = slot.querySelector('input');
+  initDropZone(slot, input, files => {
+    if (!files.length) return;
+    slot.querySelector('.slot-name').innerHTML =
+      `<span class="text-plum-700 font-semibold">${escapeHtml(files[0].name)}</span> · ${fmtBytes(files[0].size)}`;
+    slot.classList.remove('border-dashed');
+    slot.classList.add('!border-plum-600');
+  });
+});
+
+form.addEventListener('submit', async e => {
+  e.preventDefault();
+  resultsEl.innerHTML = '';
+  try {
+    const { job_id } = await apiPost('/api/case2/jobs', new FormData(form));
+    rememberJob('case2', job_id);
+    await track(job_id);
+  } catch (err) { showError(statusEl, err.message); }
+});
+
+async function track(jobId, resumed) {
+  try {
+    const state = await pollJob(jobId, s => statusEl.innerHTML = progressBar(s));
+    statusEl.innerHTML = resumed ? resumeNote() : '';
+    renderResults(jobId, state.result);
+  } catch (err) { showError(statusEl, err.message); }
+}
+
+function summaryCard(title, sub, counts, delay) {
+  const order = ['MATCHED', 'NAME_MISMATCH', 'AMOUNT_MISMATCH', 'MISSING'];
+  return `<div class="rise rounded-2xl bg-white border border-line shadow-card p-6" style="animation-delay:${delay}ms">
+    <div class="flex items-baseline justify-between mb-4">
+      <h3 class="font-display text-xl font-[550] tracking-tight">${title}</h3>
+      <span class="text-xs text-ink/40">${sub}</span>
+    </div>
+    <div class="grid grid-cols-4 gap-3 text-center">` +
+    order.map(k => `<div class="rounded-xl bg-cream border border-[#f2ece2] py-3.5">
+        <div class="font-display text-[1.7rem] leading-none font-[550] num">${counts[k] || 0}</div>
+        <div class="mt-2">${chip(k)}</div></div>`).join('') +
+    `</div></div>`;
+}
+
+function verdictCell(v) {
+  return `${chip(v.status)}<div class="text-xs text-ink/45 mt-1.5 max-w-[26rem]">${escapeHtml(v.reason)}</div>`;
+}
+
+function renderResults(jobId, r) {
+  const rows = r.rows.map(x => `<tr class="border-t border-[#f2ece2] hover:bg-cream/70 align-top transition-colors">
+      <td class="px-5 py-3.5"><div class="font-semibold text-sm">${escapeHtml(x.name)}</div>
+        <div class="text-xs text-ink/40 mt-0.5">${escapeHtml(x.agency)} · ${escapeHtml(x.state)}</div></td>
+      <td class="px-5 py-3.5 font-mono text-xs text-ink/50">${escapeHtml(x.uan) || '—'}</td>
+      <td class="px-5 py-3.5">${verdictCell(x.pf)}</td>
+      <td class="px-5 py-3.5 font-mono text-xs text-ink/50">${escapeHtml(x.ip) || '—'}</td>
+      <td class="px-5 py-3.5">${verdictCell(x.esic)}</td>
+    </tr>`).join('');
+  resultsEl.innerHTML = `
+    ${sectionHeading(`Verification <span class="font-display italic font-[450] text-ink/30">· ${r.summary.total} employees</span>`, downloadButton(jobId, r.xlsx, 'Download Excel report'))}
+    <div class="grid md:grid-cols-2 gap-4 mb-6">
+      ${summaryCard('Provident Fund', 'UAN · PF @ 12%', r.summary.pf, 60)}
+      ${summaryCard('ESIC', 'IP Number · ESIC @ 0.75%', r.summary.esic, 140)}
+    </div>
+    <div class="rise rounded-2xl bg-white border border-line shadow-card overflow-hidden" style="animation-delay:220ms">
+      <div class="overflow-x-auto">
+      <table class="w-full text-sm">
+        <thead class="text-left border-b-2 border-ink/10">
+          <tr class="kicker !text-[10px] text-ink/35">
+            <th class="px-5 py-3.5 font-semibold">Employee</th><th class="px-5 py-3.5 font-semibold">UAN</th><th class="px-5 py-3.5 font-semibold">PF verdict</th>
+            <th class="px-5 py-3.5 font-semibold">IP No.</th><th class="px-5 py-3.5 font-semibold">ESIC verdict</th></tr>
+        </thead><tbody>${rows}</tbody>
+      </table>
+      </div>
+    </div>`;
+}
+
+const previous = lastJob('case2');
+if (previous) track(previous, true);
+</script>
+{% endblock %}

@@ -1,0 +1,99 @@
+{% extends "editorial/base.html" %}
+{% block title %}Parcel Scanner — Prozo Ops{% endblock %}
+{% block content %}
+
+<header class="rise mb-9">
+  <div class="kicker text-plum-700/70 mb-3">Tool № 01 · Warehouse intake</div>
+  <h1 class="font-display text-[2.3rem] leading-tight font-[550] tracking-tight">Parcel Scanner</h1>
+  <p class="text-[15px] text-ink/55 mt-2.5 max-w-xl">Photos in, shipment records out. Uncertain reads are flagged, never guessed —
+  a wrong AWB costs more than an honest "check this one".</p>
+</header>
+
+<form id="upload-form" class="rise" style="animation-delay:80ms">
+  <div id="drop-zone" class="rounded-2xl bg-white border-2 border-dashed border-[#ddd3c4] px-8 py-12 text-center cursor-pointer transition hover:border-plum-600/60 shadow-card">
+    <input type="file" name="files" id="files" multiple accept=".jpg,.jpeg,.png,.webp,.bmp" class="hidden" />
+    <span class="inline-grid place-items-center w-12 h-12 rounded-full bg-plum-100 text-plum-700 mb-4">
+      <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 14.9A7 7 0 1 1 15.7 8h1.8a4.5 4.5 0 0 1 2.5 8.2"/><path d="M12 12v9"/><path d="m16 16-4-4-4 4"/></svg>
+    </span>
+    <div class="font-semibold text-[15px]">Drop parcel photos here <span class="text-ink/40 font-normal">— or click to browse</span></div>
+    <div class="text-xs text-ink/40 mt-2">JPG, PNG or WEBP · hundreds at a time is fine</div>
+  </div>
+  <div id="preview" class="mt-4"></div>
+  <div class="mt-5 flex items-center gap-4">
+    <button type="submit" class="rounded-xl bg-plum-700 hover:bg-plum-800 active:scale-[.98] text-white px-6 py-3 text-sm font-semibold shadow-lift transition">Process batch</button>
+    <span id="file-count" class="text-sm text-ink/50 num"></span>
+  </div>
+</form>
+
+<div id="status" class="mt-8"></div>
+<div id="results" class="mt-8"></div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+const form = document.getElementById('upload-form');
+const statusEl = document.getElementById('status');
+const resultsEl = document.getElementById('results');
+const previewEl = document.getElementById('preview');
+
+initDropZone(document.getElementById('drop-zone'), document.getElementById('files'), files => {
+  document.getElementById('file-count').textContent =
+    files.length + ' file(s) · ' + fmtBytes([...files].reduce((s, f) => s + f.size, 0));
+  const thumbs = [...files].slice(0, 16).map(f => f.type.startsWith('image/')
+    ? `<img src="${URL.createObjectURL(f)}" class="w-14 h-14 object-cover rounded-lg border border-line shadow-sm" title="${escapeHtml(f.name)}">`
+    : `<div class="w-14 h-14 grid place-items-center rounded-lg border border-line bg-white text-[9px] text-ink/40 px-1 text-center overflow-hidden">${escapeHtml(f.name.slice(0, 10))}</div>`
+  ).join('');
+  const more = files.length > 16 ? `<div class="w-14 h-14 grid place-items-center rounded-lg border border-line bg-white font-display text-sm text-ink/50">+${files.length - 16}</div>` : '';
+  previewEl.innerHTML = files.length ? `<div class="rise flex flex-wrap gap-2">${thumbs}${more}</div>` : '';
+});
+
+form.addEventListener('submit', async e => {
+  e.preventDefault();
+  const fd = new FormData(form);
+  if (!fd.getAll('files').filter(f => f.size).length) return showError(statusEl, 'Select at least one image first.');
+  resultsEl.innerHTML = '';
+  try {
+    const { job_id } = await apiPost('/api/case1/jobs', fd);
+    rememberJob('case1', job_id);
+    await track(job_id);
+  } catch (err) { showError(statusEl, err.message); }
+});
+
+async function track(jobId, resumed) {
+  try {
+    const state = await pollJob(jobId, s => statusEl.innerHTML = progressBar(s));
+    statusEl.innerHTML = resumed ? resumeNote() : '';
+    renderResults(jobId, state.result);
+  } catch (err) { showError(statusEl, err.message); }
+}
+
+function renderResults(jobId, r) {
+  const counts = Object.entries(r.counts).map(([k, v], i) => statCard(v, k, i)).join('');
+  const rows = r.rows.map(x => `<tr class="border-t border-[#f2ece2] hover:bg-cream/70 transition-colors">
+      <td class="px-5 py-3 font-mono text-xs text-ink/40">${escapeHtml(x.image)}</td>
+      <td class="px-5 py-3">${chip(x.status)}</td>
+      <td class="px-5 py-3 font-mono text-[13px]">${escapeHtml(x.awb) || '<span class="text-ink/20">—</span>'}</td>
+      <td class="px-5 py-3 text-ink/70 num">${escapeHtml(x.weight) || '<span class="text-ink/20">—</span>'}</td>
+      <td class="px-5 py-3 text-ink/70 num">${escapeHtml(x.dimensions) || '<span class="text-ink/20">—</span>'}</td>
+      <td class="px-5 py-3 text-xs text-ink/45 max-w-xs">${escapeHtml(x.notes)}</td>
+    </tr>`).join('');
+  resultsEl.innerHTML = `
+    ${sectionHeading(`Results <span class="font-display italic font-[450] text-ink/30">· ${r.total} images</span>`, downloadButton(jobId, r.csv, 'Download CSV'))}
+    <div class="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-6 gap-3 mb-6">${counts}</div>
+    <div class="rise rounded-2xl bg-white border border-line shadow-card overflow-hidden" style="animation-delay:200ms">
+      <div class="overflow-x-auto">
+      <table class="w-full text-sm">
+        <thead class="text-left border-b-2 border-ink/10">
+          <tr class="kicker !text-[10px] text-ink/35">
+            <th class="px-5 py-3.5 font-semibold">Image</th><th class="px-5 py-3.5 font-semibold">Status</th><th class="px-5 py-3.5 font-semibold">AWB</th>
+            <th class="px-5 py-3.5 font-semibold">Weight</th><th class="px-5 py-3.5 font-semibold">Dimensions</th><th class="px-5 py-3.5 font-semibold">Notes</th></tr>
+        </thead><tbody>${rows}</tbody>
+      </table>
+      </div>
+    </div>`;
+}
+
+const previous = lastJob('case1');
+if (previous) track(previous, true);
+</script>
+{% endblock %}

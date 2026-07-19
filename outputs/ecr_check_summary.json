@@ -1,0 +1,296 @@
+{
+  "rows": [
+    {
+      "name": "ANIL KUMAR",
+      "uan": "999912340001",
+      "ip": "9912340001",
+      "agency": "Sample Staffing Pvt. Ltd.",
+      "state": "Bihar",
+      "esic_amt": 102.0,
+      "pf_amt": 1622.0,
+      "pf": {
+        "status": "MATCHED",
+        "reason": "Name similarity 100, amount within Rs 2.0",
+        "ecr_name": "ANIL KUMAR",
+        "ecr_amt": 1622.0,
+        "diff": 0.0
+      },
+      "esic": {
+        "status": "MATCHED",
+        "reason": "Name similarity 100, amount within Rs 2.0",
+        "ecr_name": "ANIL KUMAR",
+        "ecr_amt": 102.0,
+        "diff": 0.0
+      }
+    },
+    {
+      "name": "SUNITA DEVI",
+      "uan": "999912340002",
+      "ip": "9912340002",
+      "agency": "Sample Staffing Pvt. Ltd.",
+      "state": "Bihar",
+      "esic_amt": 94.0,
+      "pf_amt": 1498.0,
+      "pf": {
+        "status": "MATCHED",
+        "reason": "Name similarity 100, amount within Rs 2.0",
+        "ecr_name": "SUNITA DEVI",
+        "ecr_amt": 1498.0,
+        "diff": 0.0
+      },
+      "esic": {
+        "status": "MATCHED",
+        "reason": "Name similarity 100, amount within Rs 2.0",
+        "ecr_name": "SUNITA DEVI",
+        "ecr_amt": 94.0,
+        "diff": 0.0
+      }
+    },
+    {
+      "name": "RAKESH VERMA",
+      "uan": "999912340003",
+      "ip": "9912340003",
+      "agency": "Sample Staffing Pvt. Ltd.",
+      "state": "Bihar",
+      "esic_amt": 110.0,
+      "pf_amt": 1747.0,
+      "pf": {
+        "status": "MATCHED",
+        "reason": "Name similarity 100, amount within Rs 2.0",
+        "ecr_name": "RAKESH VERMA",
+        "ecr_amt": 1747.0,
+        "diff": 0.0
+      },
+      "esic": {
+        "status": "MATCHED",
+        "reason": "Name similarity 100, amount within Rs 2.0",
+        "ecr_name": "RAKESH VERMA",
+        "ecr_amt": 110.0,
+        "diff": 0.0
+      }
+    },
+    {
+      "name": "PRIYA SINGH",
+      "uan": "999912340004",
+      "ip": "9912340004",
+      "agency": "Sample Staffing Pvt. Ltd.",
+      "state": "Bihar",
+      "esic_amt": 89.0,
+      "pf_amt": 1420.0,
+      "pf": {
+        "status": "MATCHED",
+        "reason": "Name similarity 100, amount within Rs 2.0",
+        "ecr_name": "PRIYA SINGH",
+        "ecr_amt": 1420.0,
+        "diff": 0.0
+      },
+      "esic": {
+        "status": "MATCHED",
+        "reason": "Name similarity 100, amount within Rs 2.0",
+        "ecr_name": "PRIYA SINGH",
+        "ecr_amt": 89.0,
+        "diff": 0.0
+      }
+    },
+    {
+      "name": "MANOJ YADAV",
+      "uan": "999912340005",
+      "ip": "9912340005",
+      "agency": "Sample Staffing Pvt. Ltd.",
+      "state": "Bihar",
+      "esic_amt": 98.0,
+      "pf_amt": 1560.0,
+      "pf": {
+        "status": "MATCHED",
+        "reason": "Name similarity 100, amount within Rs 2.0",
+        "ecr_name": "MANOJ YADAV",
+        "ecr_amt": 1560.0,
+        "diff": 0.0
+      },
+      "esic": {
+        "status": "MATCHED",
+        "reason": "Name similarity 100, amount within Rs 2.0",
+        "ecr_name": "MANOJ YADAV",
+        "ecr_amt": 98.0,
+        "diff": 0.0
+      }
+    },
+    {
+      "name": "KAVITA KUMARI",
+      "uan": "999912340006",
+      "ip": "9912340006",
+      "agency": "Sample Staffing Pvt. Ltd.",
+      "state": "Bihar",
+      "esic_amt": 74.0,
+      "pf_amt": 1170.0,
+      "pf": {
+        "status": "MATCHED",
+        "reason": "Name similarity 100, amount within Rs 2.0",
+        "ecr_name": "KAVITA KUMARI",
+        "ecr_amt": 1170.0,
+        "diff": 0.0
+      },
+      "esic": {
+        "status": "MATCHED",
+        "reason": "Name similarity 100, amount within Rs 2.0",
+        "ecr_name": "KAVITA KUMARI",
+        "ecr_amt": 74.0,
+        "diff": 0.0
+      }
+    },
+    {
+      "name": "DINESH PRASAD",
+      "uan": "999912340007",
+      "ip": "9912340007",
+      "agency": "Sample Staffing Pvt. Ltd.",
+      "state": "Bihar",
+      "esic_amt": 96.0,
+      "pf_amt": 1529.0,
+      "pf": {
+        "status": "NAME_MISMATCH",
+        "reason": "ECR name 'DEVENDRA PRASAD' vs wagesheet 'DINESH PRASAD' (similarity 64)",
+        "ecr_name": "DEVENDRA PRASAD",
+        "ecr_amt": 1529.0,
+        "diff": ""
+      },
+      "esic": {
+        "status": "MATCHED",
+        "reason": "Name similarity 100, amount within Rs 2.0",
+        "ecr_name": "DINESH PRASAD",
+        "ecr_amt": 96.0,
+        "diff": 0.0
+      }
+    },
+    {
+      "name": "REKHA SHARMA",
+      "uan": "999912340008",
+      "ip": "9912340008",
+      "agency": "Sample Staffing Pvt. Ltd.",
+      "state": "Bihar",
+      "esic_amt": 100.0,
+      "pf_amt": 1591.0,
+      "pf": {
+        "status": "MATCHED",
+        "reason": "Name similarity 100, amount within Rs 2.0",
+        "ecr_name": "REKHA SHARMA",
+        "ecr_amt": 1591.0,
+        "diff": 0.0
+      },
+      "esic": {
+        "status": "NAME_MISMATCH",
+        "reason": "ECR name 'RENU SHARMA' vs wagesheet 'REKHA SHARMA' (similarity 78)",
+        "ecr_name": "RENU SHARMA",
+        "ecr_amt": 100.0,
+        "diff": ""
+      }
+    },
+    {
+      "name": "SANJAY PASWAN",
+      "uan": "999912340009",
+      "ip": "9912340009",
+      "agency": "Sample Staffing Pvt. Ltd.",
+      "state": "Bihar",
+      "esic_amt": 82.0,
+      "pf_amt": 1310.0,
+      "pf": {
+        "status": "MISSING",
+        "reason": "UAN identifier 999912340009 not found in ECR",
+        "ecr_name": "",
+        "ecr_amt": "",
+        "diff": ""
+      },
+      "esic": {
+        "status": "MISSING",
+        "reason": "IP identifier 9912340009 not found in ECR",
+        "ecr_name": "",
+        "ecr_amt": "",
+        "diff": ""
+      }
+    },
+    {
+      "name": "POOJA GUPTA",
+      "uan": "999912340010",
+      "ip": "9912340010",
+      "agency": "Sample Staffing Pvt. Ltd.",
+      "state": "Bihar",
+      "esic_amt": 92.0,
+      "pf_amt": 1466.0,
+      "pf": {
+        "status": "MATCHED",
+        "reason": "Name similarity 100, amount within Rs 2.0",
+        "ecr_name": "POOJA GUPTA",
+        "ecr_amt": 1466.0,
+        "diff": 0.0
+      },
+      "esic": {
+        "status": "MISSING",
+        "reason": "IP identifier 9912340010 not found in ECR",
+        "ecr_name": "",
+        "ecr_amt": "",
+        "diff": ""
+      }
+    },
+    {
+      "name": "VIKRAM THAKUR",
+      "uan": "999912340011",
+      "ip": "9912340011",
+      "agency": "Sample Staffing Pvt. Ltd.",
+      "state": "Bihar",
+      "esic_amt": 104.0,
+      "pf_amt": 1654.0,
+      "pf": {
+        "status": "AMOUNT_MISMATCH",
+        "reason": "Wagesheet Rs 1654.0 vs ECR Rs 1354.0 (diff Rs 300.0)",
+        "ecr_name": "VIKRAM THAKUR",
+        "ecr_amt": 1354.0,
+        "diff": 300.0
+      },
+      "esic": {
+        "status": "MATCHED",
+        "reason": "Name similarity 100, amount within Rs 2.0",
+        "ecr_name": "VIKRAM THAKUR",
+        "ecr_amt": 104.0,
+        "diff": 0.0
+      }
+    },
+    {
+      "name": "NEHA MISHRA",
+      "uan": "999912340012",
+      "ip": "9912340012",
+      "agency": "Sample Staffing Pvt. Ltd.",
+      "state": "Bihar",
+      "esic_amt": 86.0,
+      "pf_amt": 1373.0,
+      "pf": {
+        "status": "MATCHED",
+        "reason": "Name similarity 100, amount within Rs 2.0",
+        "ecr_name": "NEHA MISHRA",
+        "ecr_amt": 1373.0,
+        "diff": 0.0
+      },
+      "esic": {
+        "status": "AMOUNT_MISMATCH",
+        "reason": "Wagesheet Rs 86.0 vs ECR Rs 66.0 (diff Rs 20.0)",
+        "ecr_name": "NEHA MISHRA",
+        "ecr_amt": 66.0,
+        "diff": 20.0
+      }
+    }
+  ],
+  "summary": {
+    "total": 12,
+    "pf": {
+      "MATCHED": 9,
+      "NAME_MISMATCH": 1,
+      "MISSING": 1,
+      "AMOUNT_MISMATCH": 1
+    },
+    "esic": {
+      "MATCHED": 8,
+      "NAME_MISMATCH": 1,
+      "MISSING": 2,
+      "AMOUNT_MISMATCH": 1
+    }
+  },
+  "xlsx": "compliance_verification.xlsx"
+}

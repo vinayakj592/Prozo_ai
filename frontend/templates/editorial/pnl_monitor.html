@@ -1,0 +1,365 @@
+{% extends "editorial/base.html" %}
+{% block title %}P&L Monitor — Prozo Ops{% endblock %}
+{% block content %}
+
+<header class="rise mb-9">
+  <div class="kicker text-plum-700/70 mb-3">Tool № 03 · Finance watch</div>
+  <h1 class="font-display text-[2.3rem] leading-tight font-[550] tracking-tight">P&amp;L Monitor</h1>
+  <p class="text-[15px] text-ink/55 mt-2.5 max-w-xl">Know the same day a centre's margin slips — and exactly which cost line caused it.</p>
+</header>
+
+<form id="upload-form" class="rise" style="animation-delay:80ms">
+  <div id="drop-zone" class="rounded-2xl bg-white border-2 border-dashed border-[#ddd3c4] px-8 py-10 text-center cursor-pointer transition hover:border-plum-600/60 shadow-card">
+    <input type="file" name="data" id="data-file" accept=".csv,.xlsx,.xls" class="hidden" />
+    <span class="inline-grid place-items-center w-12 h-12 rounded-full bg-plum-100 text-plum-700 mb-4">
+      <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="20" x2="12" y2="10"/><line x1="18" y1="20" x2="18" y2="4"/><line x1="6" y1="20" x2="6" y2="16"/></svg>
+    </span>
+    <div class="font-semibold text-[15px]" id="drop-label">Drop the daily P&amp;L file <span class="text-ink/40 font-normal">— or click to browse</span></div>
+    <div class="text-xs text-ink/40 mt-2">CSV or XLSX · Day, FC (optional), Revenue, Manpower, Packaging, Power &amp; Fuel, Rent, Equipment, Overheads</div>
+  </div>
+  <div class="mt-5">
+    <button type="submit" class="rounded-xl bg-plum-700 hover:bg-plum-800 active:scale-[.98] text-white px-6 py-3 text-sm font-semibold shadow-lift transition">Analyse</button>
+  </div>
+</form>
+
+<div id="status" class="mt-8"></div>
+<div id="results" class="mt-8"></div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+const form = document.getElementById('upload-form');
+const statusEl = document.getElementById('status');
+const resultsEl = document.getElementById('results');
+const shortDate = s => /^\d{4}-\d{2}-\d{2}$/.test(s) ? s.slice(5) : s;
+const BAR_BG = { RED: 'bg-red-400 hover:bg-red-500', YELLOW: 'bg-amber-300 hover:bg-amber-400', GREEN: 'bg-emerald-300 hover:bg-emerald-400', BLUE: 'bg-sky-400 hover:bg-sky-500' };
+const CELL_BG = { RED: 'bg-red-200/90 text-red-950', YELLOW: 'bg-amber-200/90 text-amber-950', GREEN: 'bg-emerald-200/90 text-emerald-950', BLUE: 'bg-sky-200/90 text-sky-950' };
+let currentJob = null, R = null, currentFC = null, currentDay = null;
+
+initDropZone(document.getElementById('drop-zone'), document.getElementById('data-file'), files => {
+  if (files.length) document.getElementById('drop-label').innerHTML =
+    `<span class="text-plum-700">${escapeHtml(files[0].name)}</span> <span class="text-ink/40 font-normal">· ${fmtBytes(files[0].size)}</span>`;
+});
+
+form.addEventListener('submit', async e => {
+  e.preventDefault();
+  resultsEl.innerHTML = '';
+  try {
+    const { job_id } = await apiPost('/api/case3/jobs', new FormData(form));
+    rememberJob('case3', job_id);
+    await track(job_id);
+  } catch (err) { showError(statusEl, err.message); }
+});
+
+async function track(jobId, resumed) {
+  currentJob = jobId;
+  try {
+    const state = await pollJob(jobId, s => statusEl.innerHTML = progressBar(s));
+    statusEl.innerHTML = resumed ? resumeNote() : '';
+    renderResults(jobId, state.result);
+  } catch (err) { showError(statusEl, err.message); }
+}
+
+const dayOf = (date, fc) => R.days.find(d => d.date === date && d.fc === fc);
+const fcDates = fc => R.dates.filter(dt => R.matrix[dt + '|' + fc]);
+
+function renderResults(jobId, r) {
+  R = r;
+  currentFC = r.fcs[0];
+  currentDay = fcDates(currentFC).slice(-1)[0];
+
+  const fcChips = r.fcs.length > 1
+    ? `<div class="flex gap-2" id="fc-chips">` + r.fcs.map(fc =>
+        `<button data-fc="${escapeHtml(fc)}" class="fc-chip rounded-full px-3.5 py-1.5 text-xs font-semibold border border-[#ddd3c4] text-ink/60 hover:border-plum-600">${escapeHtml(fc)}</button>`).join('') + `</div>`
+    : '';
+
+  const dateOptions = r.dates.map(d => `<option ${d === r.dates[r.dates.length - 1] ? 'selected' : ''}>${d}</option>`).join('');
+
+  resultsEl.innerHTML = `
+    ${sectionHeading(`Dashboard <span class="font-display italic font-[450] text-ink/30">· ${r.days.length} FC-days</span>`, downloadButton(jobId, r.xlsx, 'Download P&L report'))}
+
+    <!-- 1 · CM2 trend chart -->
+    <div class="rise rounded-2xl bg-white border border-line shadow-card p-6 mb-4" style="animation-delay:40ms">
+      <div class="flex items-center justify-between flex-wrap gap-3 mb-5">
+        <h3 class="font-display text-xl font-[550] tracking-tight">CM2% by day <span class="font-display italic font-[450] text-base text-ink/35">— click a bar to inspect</span></h3>
+        ${fcChips}
+      </div>
+      <div id="chart" class="overflow-x-auto pb-1"></div>
+      <div class="hairline mt-4 pt-3 text-[11px] text-ink/40">Green 15–30 · Yellow 12–14.9 / 30–32.9 · Red &lt;12 · Blue ≥33 <span class="font-display italic">(suspicious — check for underreported costs)</span></div>
+    </div>
+
+    <!-- 2 · Day inspector + matrix -->
+    <div class="grid lg:grid-cols-5 gap-4 mb-4">
+      <div class="rise lg:col-span-3 rounded-2xl bg-white border border-line shadow-card p-6" style="animation-delay:100ms">
+        <div class="flex items-center justify-between flex-wrap gap-3 mb-4">
+          <h3 class="font-display text-xl font-[550] tracking-tight">Inspect a day</h3>
+          <div class="flex items-center gap-1.5">
+            <button id="day-prev" class="w-8 h-8 rounded-lg border border-[#ddd3c4] text-ink/60 hover:border-plum-600 hover:text-plum-700 font-semibold">‹</button>
+            <div class="relative">
+              <input id="day-search" autocomplete="off" placeholder="Search a day…"
+                class="rounded-lg border border-[#ddd3c4] bg-white pl-3 pr-8 py-1.5 text-sm w-44 placeholder-ink/30" />
+              <svg class="w-3.5 h-3.5 absolute right-2.5 top-1/2 -translate-y-1/2 text-ink/30 pointer-events-none" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>
+              <div id="day-menu" class="hidden absolute right-0 z-30 mt-1.5 w-44 max-h-60 overflow-y-auto rounded-xl border border-line bg-white shadow-lift py-1"></div>
+            </div>
+            <button id="day-next" class="w-8 h-8 rounded-lg border border-[#ddd3c4] text-ink/60 hover:border-plum-600 hover:text-plum-700 font-semibold">›</button>
+          </div>
+        </div>
+        <div id="inspector"></div>
+      </div>
+
+      <div class="rise lg:col-span-2 relative" style="animation-delay:160ms">
+      <div class="lg:absolute lg:inset-0 rounded-2xl bg-white border border-line shadow-card p-6 flex flex-col">
+        <h3 class="font-display text-xl font-[550] tracking-tight mb-4 shrink-0">All days <span class="font-display italic font-[450] text-base text-ink/35">· CM2%</span></h3>
+        <div class="flex-1 min-h-0 overflow-y-auto overflow-x-auto max-h-[24rem] lg:max-h-none rounded-lg" id="matrix-box">
+          <table class="w-full border-separate" style="border-spacing:0">
+            <thead class="sticky top-0 bg-white z-10"><tr>
+              <th class="px-2 py-2 text-left kicker !text-[10px] text-ink/30 font-semibold">Date</th>
+              ${r.fcs.map(fc => `<th class="px-2 py-2 kicker !text-[10px] text-ink/45 font-semibold">${escapeHtml(fc.replace('FC-', ''))}</th>`).join('')}
+            </tr></thead>
+            <tbody>${r.dates.map(dt => `<tr>
+              <td class="px-2 py-1 text-xs font-mono text-ink/35 whitespace-nowrap">${shortDate(dt)}</td>` +
+              r.fcs.map(fc => {
+                const cell = r.matrix[dt + '|' + fc];
+                return cell
+                  ? `<td class="p-0.5"><button data-day="${dt}" data-fc="${escapeHtml(fc)}" class="matrix-cell w-full rounded-lg py-1 text-center text-xs font-bold num ${CELL_BG[cell.color]} hover:ring-2 hover:ring-plum-700/40" title="${fc} · ${dt} · ${cell.color}">${cell.cm2_pct}</button></td>`
+                  : '<td class="p-0.5"><div class="py-1 text-center text-xs text-ink/15">—</div></td>';
+              }).join('') + '</tr>').join('')}</tbody>
+          </table>
+        </div>
+      </div>
+      </div>
+    </div>
+
+    <!-- 3 · Digest + insights -->
+    <div class="grid lg:grid-cols-2 gap-4 mb-4">
+      <div class="rise rounded-2xl bg-white border border-line shadow-card p-6" style="animation-delay:220ms">
+        <h3 class="font-display text-xl font-[550] tracking-tight mb-4">Send the digest</h3>
+        <div class="flex flex-wrap gap-2.5 items-center text-sm">
+          <select id="digest-date" class="rounded-lg border border-[#ddd3c4] bg-white px-3 py-2.5 text-sm">${dateOptions}</select>
+          <select id="digest-channel" class="rounded-lg border border-[#ddd3c4] bg-white px-3 py-2.5 text-sm">
+            <option value="email">Email</option><option value="slack">Slack</option>
+          </select>
+          <input id="digest-to" type="email" placeholder="manager@prozo.com"
+            class="rounded-lg border border-[#ddd3c4] bg-white px-3 py-2.5 text-sm grow placeholder-ink/25" />
+          <button id="digest-send" class="rounded-lg bg-plum-700 hover:bg-plum-800 active:scale-[.98] text-white px-5 py-2.5 text-sm font-semibold shadow-lift transition">Send</button>
+        </div>
+        <div id="digest-note" class="text-xs text-ink/40 mt-3"></div>
+        <div class="mt-5 rounded-xl border border-line overflow-hidden">
+          <div class="bg-cream px-4 py-2.5 border-b border-line flex items-center gap-3">
+            <span class="flex gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-[#e4ddd2]"></span><span class="w-2.5 h-2.5 rounded-full bg-[#e4ddd2]"></span><span class="w-2.5 h-2.5 rounded-full bg-[#e4ddd2]"></span></span>
+            <span class="kicker !text-[10px] text-ink/35">Digest preview — <span id="digest-sub">latest day</span></span>
+          </div>
+          <div id="digest-preview" class="bg-white p-4 overflow-x-auto"></div>
+        </div>
+      </div>
+
+      <div class="rise relative" style="animation-delay:280ms">
+      <div class="lg:absolute lg:inset-0 rounded-2xl bg-white border border-line shadow-card overflow-hidden flex flex-col">
+        <h3 class="font-display text-xl font-[550] tracking-tight px-6 py-4 border-b border-[#f2ece2] shrink-0">Insights <span class="font-display italic font-[450] text-ink/30 text-base">· ${r.days.filter(d => d.insight).length}</span></h3>
+        <ul class="flex-1 min-h-0 max-h-[24rem] lg:max-h-none overflow-y-auto p-4 mb-4 space-y-3">${
+          r.days.filter(d => d.insight).map(d => {
+            const border = { RED: 'border-red-300', YELLOW: 'border-amber-300', GREEN: 'border-emerald-300', BLUE: 'border-sky-300' }[d.color];
+            return `<li class="px-5 py-4 border-l-4 ${border} bg-cream rounded-r-xl text-sm text-ink/75 leading-relaxed cursor-pointer hover:bg-[#f4efe7]" data-day="${d.date}" data-fc="${escapeHtml(d.fc)}">
+              <div class="flex items-center gap-2 mb-2">${chip(d.color)}<span class="font-mono text-[11px] text-ink/35">${shortDate(d.date)}${R.fcs.length > 1 ? ' · ' + escapeHtml(d.fc) : ''}</span></div>${escapeHtml(d.insight)}</li>`;
+          }).join('') || '<li class="px-2 py-2 text-sm text-ink/40">All days within targets.</li>'
+        }</ul>
+      </div>
+      </div>
+    </div>
+
+    <!-- 4 · Anomaly log -->
+    <div class="rise rounded-2xl bg-white border border-line shadow-card overflow-hidden" style="animation-delay:340ms">
+      <h3 class="font-display text-xl font-[550] tracking-tight px-6 py-4 border-b border-[#f2ece2]">Flagged anomalies <span class="font-display italic font-[450] text-ink/30 text-base">· ${r.anomalies.length}</span></h3>
+      <div class="overflow-x-auto max-h-[24rem] overflow-y-auto">
+      <table class="w-full text-sm">
+        <thead class="text-left bg-white sticky top-0 z-10">
+          <tr class="kicker !text-[10px] text-ink/35 border-b-2 border-ink/10">
+            <th class="px-5 py-2.5 font-semibold w-24">Date</th><th class="px-5 py-2.5 font-semibold w-20">FC</th>
+            <th class="px-5 py-2.5 font-semibold">Line item</th><th class="px-5 py-2.5 font-semibold text-right w-24">% of rev</th>
+            <th class="px-5 py-2.5 font-semibold w-32">Target</th><th class="px-5 py-2.5 font-semibold w-28">Status</th></tr>
+        </thead>
+        <tbody>${r.anomalies.map(a => `<tr class="border-t border-[#f2ece2] hover:bg-cream/70 cursor-pointer" data-day="${a.date}" data-fc="${escapeHtml(a.fc)}">
+            <td class="px-5 py-2.5 font-mono text-xs text-ink/45 whitespace-nowrap">${shortDate(a.date)}</td>
+            <td class="px-5 py-2.5 text-xs text-ink/60 whitespace-nowrap">${escapeHtml(a.fc)}</td>
+            <td class="px-5 py-2.5 text-xs font-semibold whitespace-nowrap">${escapeHtml(a.line_item)}</td>
+            <td class="px-5 py-2.5 text-right text-xs num font-semibold whitespace-nowrap ${a.status === 'ABOVE MAX' ? 'text-red-700' : 'text-sky-700'}">${a.pct}%</td>
+            <td class="px-5 py-2.5 text-xs text-ink/40 num whitespace-nowrap">${escapeHtml(a.target)}</td>
+            <td class="px-5 py-2.5 text-[11px] font-bold whitespace-nowrap ${a.status === 'ABOVE MAX' ? 'text-red-700' : 'text-sky-700'}">${a.status.toLowerCase()}</td>
+          </tr>`).join('') || '<tr><td class="px-5 py-4 text-ink/40" colspan="6">No anomalies — a clean run.</td></tr>'}</tbody>
+      </table>
+      </div>
+    </div>`;
+
+  renderChart();
+  selectDay(currentDay, currentFC, { scrollChart: true });
+
+  initDayPicker();
+  document.getElementById('day-prev').addEventListener('click', () => stepDay(-1));
+  document.getElementById('day-next').addEventListener('click', () => stepDay(1));
+  resultsEl.querySelectorAll('#fc-chips .fc-chip').forEach(b =>
+    b.addEventListener('click', () => { currentFC = b.dataset.fc; renderChart(); selectDay(fcDates(currentFC).slice(-1)[0], currentFC, { scrollChart: true }); }));
+  resultsEl.querySelectorAll('[data-day]').forEach(el => {
+    if (!el.classList.contains('fc-chip') && el.id !== 'chart')
+      el.addEventListener('click', () => selectDay(el.dataset.day, el.dataset.fc || currentFC, { scrollChart: true }));
+  });
+
+  loadDigestPreview();
+  document.getElementById('digest-date').addEventListener('change', loadDigestPreview);
+  document.getElementById('digest-send').addEventListener('click', sendDigest);
+}
+
+function initDayPicker() {
+  const input = document.getElementById('day-search');
+  const menu = document.getElementById('day-menu');
+
+  const openMenu = () => {
+    const q = input.value.trim().toLowerCase();
+    // exact match first, then prefix, then contains — typing "Day 5" must offer Day 5, not Day 51
+    const rank = d => d.toLowerCase() === q ? 0 : d.toLowerCase().startsWith(q) ? 1 : 2;
+    const items = R.dates.filter(d => !q || d.toLowerCase().includes(q));
+    if (q) items.sort((a, b) => rank(a) - rank(b));
+    menu.innerHTML = items.map(d =>
+      `<button type="button" data-pick="${d}" class="block w-full text-left px-3.5 py-1.5 text-sm hover:bg-plum-700/5 ${d === currentDay ? 'text-plum-700 font-semibold' : 'text-ink/70'}">${d}</button>`).join('')
+      || '<div class="px-3.5 py-2 text-sm text-ink/40">No matching day</div>';
+    menu.classList.remove('hidden');
+    const active = menu.querySelector('.font-semibold');
+    if (active && !q) active.scrollIntoView({ block: 'center' });
+  };
+  const pick = d => {
+    menu.classList.add('hidden');
+    input.blur();
+    selectDay(d, currentFC, { scrollChart: true });
+  };
+
+  input.addEventListener('focus', () => { input.select(); openMenu(); });
+  input.addEventListener('input', openMenu);
+  input.addEventListener('keydown', e => {
+    if (e.key === 'Enter') {
+      e.preventDefault();
+      const first = menu.querySelector('[data-pick]');
+      if (first) pick(first.dataset.pick);
+    }
+    if (e.key === 'Escape') menu.classList.add('hidden');
+  });
+  menu.addEventListener('mousedown', e => {  // mousedown beats the input's blur
+    const b = e.target.closest('[data-pick]');
+    if (b) { e.preventDefault(); pick(b.dataset.pick); }
+  });
+  input.addEventListener('blur', () => setTimeout(() => menu.classList.add('hidden'), 150));
+}
+
+function stepDay(delta) {
+  const dates = fcDates(currentFC);
+  const i = Math.min(Math.max(dates.indexOf(currentDay) + delta, 0), dates.length - 1);
+  selectDay(dates[i], currentFC, { scrollChart: true });
+}
+
+function renderChart() {
+  const days = R.days.filter(d => d.fc === currentFC);
+  const maxY = Math.max(36, ...days.map(d => d.cm2_pct)) * 1.08;
+  const H = 170;
+  const y = v => Math.round(Math.max(v, 0) / maxY * H);
+  const guides = [12, 15, 30, 33].map(g =>
+    `<div class="absolute left-0 right-0 border-t border-dashed border-ink/15 pointer-events-none" style="bottom:${y(g)}px">
+       <span class="absolute -top-2 right-0 text-[9px] text-ink/30 num bg-white/80 px-0.5">${g}</span></div>`).join('');
+  const labelEvery = Math.max(1, Math.ceil(days.length / 24));
+  const bars = days.map((d, i) => `
+    <div class="flex flex-col items-center gap-1 shrink-0">
+      <button data-chartday="${d.date}" title="${d.date} · CM2 ${d.cm2_pct}% · ${d.color}"
+        class="chart-bar w-[13px] rounded-t-[3px] transition ${BAR_BG[d.color]}"
+        style="height:${Math.max(y(d.cm2_pct), 3)}px"></button>
+      <span class="text-[9px] text-ink/30 num h-3 whitespace-nowrap">${i % labelEvery === 0 ? shortDate(d.date).replace('Day ', '') : ''}</span>
+    </div>`).join('');
+  document.getElementById('chart').innerHTML =
+    `<div class="relative inline-flex items-end gap-[3px] pr-6" style="min-height:${H + 18}px">${guides}${bars}</div>`;
+  document.querySelectorAll('.chart-bar').forEach(b =>
+    b.addEventListener('click', () => selectDay(b.dataset.chartday, currentFC, {})));
+}
+
+function selectDay(date, fc, { scrollChart }) {
+  if (!date) return;
+  currentDay = date; currentFC = fc || currentFC;
+  const d = dayOf(date, currentFC);
+
+  document.querySelectorAll('.chart-bar').forEach(b => {
+    const on = b.dataset.chartday === date;
+    b.classList.toggle('ring-2', on);
+    b.classList.toggle('ring-plum-700', on);
+  });
+  document.querySelectorAll('#fc-chips .fc-chip').forEach(b => {
+    const on = b.dataset.fc === currentFC;
+    b.classList.toggle('bg-plum-700', on); b.classList.toggle('text-white', on);
+    b.classList.toggle('border-plum-700', on); b.classList.toggle('text-ink/60', !on);
+  });
+  const bar = document.querySelector(`.chart-bar[data-chartday="${CSS.escape(date)}"]`);
+  if (bar && scrollChart) bar.scrollIntoView({ block: 'nearest', inline: 'center', behavior: 'smooth' });
+
+  const box = document.getElementById('inspector');
+  if (!d) { box.innerHTML = `<div class="text-sm text-ink/40 py-6">No data for ${escapeHtml(date)} at ${escapeHtml(currentFC)}.</div>`; return; }
+
+  const lines = Object.entries(d.pct).map(([line, pct]) => {
+    const t = R.targets[line] || [0, 100];
+    const out = pct < t[0] || pct > t[1];
+    return `<tr class="border-t border-[#f2ece2]">
+      <td class="py-1.5 pr-3 text-xs ${out ? 'font-semibold' : 'text-ink/60'}">${escapeHtml(line)}</td>
+      <td class="py-1.5 px-3 text-right text-xs num ${out ? (pct > t[1] ? 'text-red-700 font-bold' : 'text-sky-700 font-bold') : 'text-ink/70'}">${pct}%</td>
+      <td class="py-1.5 px-3 text-right text-xs num text-ink/35">${t[0]}–${t[1]}%</td>
+      <td class="py-1.5 pl-3 text-right">${out ? `<span class="text-[10px] font-bold ${pct > t[1] ? 'text-red-700' : 'text-sky-700'}">${pct > t[1] ? 'ABOVE' : 'BELOW'}</span>` : '<span class="text-[10px] text-emerald-600 font-semibold">OK</span>'}</td>
+    </tr>`;
+  }).join('');
+
+  box.innerHTML = `
+    <div class="flex items-end justify-between flex-wrap gap-3 mb-4">
+      <div>
+        <div class="font-mono text-xs text-ink/40 mb-1">${escapeHtml(d.date)}${R.fcs.length > 1 ? ' · ' + escapeHtml(d.fc) : ''}</div>
+        <div class="flex items-baseline gap-3">
+          <span class="font-display text-[2.6rem] leading-none font-[550] num">${d.cm2_pct}%</span>
+          ${chip(d.color)}
+        </div>
+        <div class="text-xs text-ink/45 mt-2 num">CM1 ${d.cm1_pct}% · Revenue ${d.revenue.toLocaleString('en-IN')} · CM2 ₹${d.cm2.toLocaleString('en-IN')}</div>
+      </div>
+      <button id="digest-jump" class="text-xs font-semibold text-plum-700 hover:text-plum-900 border border-[#ddd3c4] hover:border-plum-600 rounded-lg px-3 py-2">Preview digest for this day ↓</button>
+    </div>
+    <table class="w-full mb-4"><thead><tr class="kicker !text-[10px] text-ink/30">
+      <th class="text-left py-1 font-semibold">Cost line</th><th class="text-right py-1 px-3 font-semibold">% rev</th>
+      <th class="text-right py-1 px-3 font-semibold">Target</th><th class="text-right py-1 pl-3 font-semibold">State</th>
+    </tr></thead><tbody>${lines}</tbody></table>
+    ${d.insight
+      ? `<div class="px-4 py-3.5 border-l-4 ${({ RED: 'border-red-300', YELLOW: 'border-amber-300', GREEN: 'border-emerald-300', BLUE: 'border-sky-300' })[d.color]} bg-cream rounded-r-xl text-[13px] text-ink/75 leading-relaxed">${escapeHtml(d.insight)}</div>`
+      : `<div class="px-4 py-3.5 border-l-4 border-emerald-300 bg-cream rounded-r-xl text-[13px] text-ink/60">All cost lines and margins within their targets — a clean day.</div>`}`;
+
+  document.getElementById('day-search').value = date;
+  const sel = document.getElementById('digest-date');
+  if (sel && sel.value !== date) { sel.value = date; loadDigestPreview(); }
+  const jump = document.getElementById('digest-jump');
+  if (jump) jump.addEventListener('click', () =>
+    document.getElementById('digest-preview').scrollIntoView({ behavior: 'smooth', block: 'center' }));
+}
+
+async function loadDigestPreview() {
+  const date = document.getElementById('digest-date').value;
+  const resp = await fetch(`/api/case3/jobs/${currentJob}/digest?date=${encodeURIComponent(date)}`);
+  const data = await resp.json();
+  document.getElementById('digest-preview').innerHTML = data.html || '';
+  document.getElementById('digest-sub').textContent = data.date || date;
+  const ch = data.channels || {};
+  document.getElementById('digest-note').textContent =
+    `Configured channels — Slack: ${ch.slack ? 'yes' : 'no (set SLACK_WEBHOOK_URL)'} · Email: ${ch.email ? 'yes' : 'no (set SMTP_* env vars)'}`;
+}
+
+async function sendDigest() {
+  const note = document.getElementById('digest-note');
+  try {
+    const data = await apiPost(`/api/case3/jobs/${currentJob}/send-digest`, {
+      channel: document.getElementById('digest-channel').value,
+      to: document.getElementById('digest-to').value,
+      date: document.getElementById('digest-date').value,
+    });
+    note.textContent = data.ok ? data.detail : 'Not sent — ' + data.detail;
+  } catch (err) { note.textContent = 'Not sent — ' + err.message; }
+}
+
+const previous = lastJob('case3');
+if (previous) track(previous, true);
+</script>
+{% endblock %}

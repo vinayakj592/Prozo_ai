@@ -1,0 +1,22 @@
+﻿image,status,awb,weight,dimensions,confidence,source,notes,engine
+10_jpeg.rf.XFK2Hy0xpa8FkMppr5ZH.jpeg,EXTRACTED,19109110324413,14.4 kg,62.9x48.4x45.4 cm,1.0,station_overlay,,ocr
+11_jpeg.rf.KIhhqDHt904Av0Ngm3N2.jpeg,EXTRACTED,19109110324435,7.14 kg,56.8x55.5x18 cm,0.98,station_overlay,,ocr
+12_jpeg.rf.wM6DblJOpOxpPMlir0BR.jpeg,EXTRACTED,19109110326454,7.56 kg,58.9x43.1x33.3 cm,0.99,station_overlay,,ocr
+14_jpeg.rf.gTr7uFaLeV7mTIz7r9W6.jpeg,EXTRACTED,19109110324251,7.76 kg,57.9x42.8x33.3 cm,0.96,station_overlay,,ocr
+4_jpeg.rf.VfthwvlCymwlZDO2NmsW.jpeg,EXTRACTED,19109110325312,11.88 kg,60.3x39.9x40.3 cm,1.0,station_overlay,,ocr
+6_jpeg.rf.Ktd9beFov4imUSeE8xJ5.jpeg,EXTRACTED,19108610903346,2.63 kg,23x31.5x14.3 cm,1.0,station_overlay,,ocr
+7_jpeg.rf.0OlfcInn25OqfI2hMhuM.jpeg,EXTRACTED,19109110323094,8.57 kg,41.5x65.9x25.5 cm,0.99,station_overlay,,ocr
+8_jpeg.rf.65JOpuz2caGy8yMRjD5z.jpeg,EXTRACTED,19109110323433,7.02 kg,57x33.8x42.4 cm,0.99,station_overlay,,ocr
+9_jpeg.rf.ZUoKvSFJK3lrZ3kd5mzz.jpeg,EXTRACTED,19108610906640,2.06 kg,35.4x34x15 cm,0.99,station_overlay,,ocr
+_83d4f5e7-a4ec-4326-8bb1-29d847843483.jpeg,EXTRACTED,19106721621035,14.06 kg,75.3x49.2x44.4 cm,0.98,station_overlay,,ocr
+corrupt_not_an_image.jpg,INVALID_IMAGE,,,,,-,File is not a readable image,-
+frame_blurred.png,NO_PARCEL,,,,0.0,-,No text detected in frame,ocr
+frame_empty.png,NO_PARCEL,,,,0.0,-,No text detected in frame,ocr
+frame_partial.png,NEEDS_REVIEW,590189072,3.3 kg,40x30x20 cm,0.98,courier_label,AWB text touches the image border — parcel may be partially in frame and the number cut off; verify before use,ocr
+frame_two_parcels.png,MULTIPLE_PARCELS,,,,0.98,courier_label,"Multiple distinct AWB candidates: 5901747928544, 3345329247563",ocr
+parcel_clean_01.png,EXTRACTED,1490022768040,2.23 kg,47x11x22 cm,0.98,courier_label,,ocr
+parcel_clean_02.png,EXTRACTED,7797740395980,6.9 kg,58x44x29 cm,0.98,courier_label,,ocr
+parcel_clean_03.png,EXTRACTED,5901781151148,0.9 kg,50x16x6 cm,0.98,courier_label,,ocr
+parcel_clean_04.png,EXTRACTED,3345672624980,4.14 kg,32x12x5 cm,0.98,courier_label,,ocr
+parcel_clean_05.png,EXTRACTED,1490733442149,6.5 kg,26x29x17 cm,0.98,courier_label,,ocr
+parcel_clean_06.png,EXTRACTED,5901379085492,3.83 kg,41x44x28 cm,0.99,courier_label,,ocr
