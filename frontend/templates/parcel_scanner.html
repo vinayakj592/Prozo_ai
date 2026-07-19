@@ -60,7 +60,10 @@ async function track(jobId, resumed) {
     const state = await pollJob(jobId, s => statusEl.innerHTML = progressBar(s));
     statusEl.innerHTML = resumed ? resumeNote() : '';
     renderResults(jobId, state.result);
-  } catch (err) { showError(statusEl, err.message); }
+  } catch (err) {
+    if (resumed) { forgetJob('case1'); statusEl.innerHTML = ''; return; }
+    showError(statusEl, err.message);
+  }
 }
 
 function renderResults(jobId, r) {

@@ -33,6 +33,7 @@ function pollJob(jobId, onUpdate) {
 /* Remember the last job per tool so the user can close the tab and come back. */
 function rememberJob(kind, jobId) { localStorage.setItem('prozo-job-' + kind, jobId); }
 function lastJob(kind) { return localStorage.getItem('prozo-job-' + kind); }
+function forgetJob(kind) { localStorage.removeItem('prozo-job-' + kind); }
 
 function showError(el, message) {
   el.innerHTML = `

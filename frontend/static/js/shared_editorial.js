@@ -30,6 +30,7 @@ function pollJob(jobId, onUpdate) {
 
 function rememberJob(kind, jobId) { localStorage.setItem('prozo-job-' + kind, jobId); }
 function lastJob(kind) { return localStorage.getItem('prozo-job-' + kind); }
+function forgetJob(kind) { localStorage.removeItem('prozo-job-' + kind); }
 
 function showError(el, message) {
   el.innerHTML = `
