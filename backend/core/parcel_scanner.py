@@ -35,6 +35,14 @@ from . import jobs
 
 # ---------------------------------------------------------------- OCR engine
 
+# Small hosts (e.g. Render's free 512MB tier) cannot fit the local OCR models
+# in memory — loading them mid-batch gets the instance OOM-killed. With
+# LOW_MEMORY_MODE=1 the local reader is never loaded: extraction runs on the
+# Gemini vision API alone (cross-checks that need OCR are skipped and noted).
+def _low_memory():
+    return os.environ.get("LOW_MEMORY_MODE") == "1"
+
+
 _ocr = None
 
 
@@ -306,9 +314,20 @@ def extract_one(path):
             if rec["status"] == "EXTRACTED" and rec["awb"]:
                 rec = _sanitize_gemini_awb(rec)
             if rec["status"] == "EXTRACTED" and rec["awb"]:
-                rec = _cross_check_with_ocr(path, rec)
+                if _low_memory():
+                    rec["notes"] = (rec["notes"] + " (low-memory server: OCR "
+                                    "cross-check skipped)").strip()
+                else:
+                    rec = _cross_check_with_ocr(path, rec)
             return rec
         except Exception as exc:
+            if _low_memory():
+                return {"status": "NEEDS_REVIEW", "awb": "", "weight": "",
+                        "dimensions": "", "confidence": "", "engine": "gemini",
+                        "source": "-",
+                        "notes": f"AI reader failed ({type(exc).__name__}) and this "
+                                 "low-memory server cannot run the local reader — "
+                                 "retry, or process this image locally"}
             note = f"Gemini failed ({type(exc).__name__}), used local OCR. "
             rec = extract_with_ocr(path)
             rec["notes"] = note + rec["notes"]
@@ -385,6 +404,11 @@ def _cross_check_with_ocr(path, rec):
 
 
 def process_batch(job_id):
+    if _low_memory() and not os.environ.get("GEMINI_API_KEY"):
+        raise ValueError(
+            "This server runs in low-memory mode: the local photo reader is "
+            "disabled and no GEMINI_API_KEY is configured. Add the key on the "
+            "server, or run the app locally where the local reader works.")
     jdir = jobs.job_dir(job_id)
     images = sorted(p for p in (jdir / "inputs").iterdir() if p.suffix.lower() in IMAGE_EXTS)
     rows = []

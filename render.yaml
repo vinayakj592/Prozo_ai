@@ -12,3 +12,11 @@ services:
         generateValue: true
       - key: PYTHON_VERSION
         value: "3.10.11"
+      # Free tier has 512MB RAM — too small for the local photo-reading
+      # models. Low-memory mode makes the Parcel Scanner use the Gemini
+      # vision API instead; set GEMINI_API_KEY in the dashboard (free from
+      # Google AI Studio). Remove LOW_MEMORY_MODE on hosts with 2GB+.
+      - key: LOW_MEMORY_MODE
+        value: "1"
+      - key: GEMINI_API_KEY
+        sync: false

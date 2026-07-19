@@ -94,8 +94,17 @@ repository.
 
 Config files for two free hosts are included: `render.yaml` (Render) and
 `Procfile` (Railway and similar). Set `DJANGO_DEBUG=0` and a `DJANGO_SECRET_KEY`
-on the host. One note: results are stored on the server's own disk, so on free
-hosts they last as long as the server does — fine for a demo.
+on the host. Two notes:
+
+- Results are stored on the server's own disk, so on free hosts they last as
+  long as the server does — fine for a demo.
+- Small free servers (512MB memory) can't hold the Parcel Scanner's local
+  photo-reading models — the server gets killed mid-batch. For those hosts,
+  set `LOW_MEMORY_MODE=1` **and** a `GEMINI_API_KEY` (both already wired into
+  `render.yaml`): the Parcel Scanner then reads photos with the Google AI
+  vision model instead of the local reader. Everything else is unaffected.
+  On your own machine or a 2GB+ server, leave `LOW_MEMORY_MODE` unset and the
+  fully offline reader works as normal.
 
 ## Known limitations (short version — details in each case's write-up)
 
